@@ -34,6 +34,25 @@ WAIT_SECONDS = 240.0
 POLL_SECONDS = 3.0
 
 
+def _unversioned_content_version(resource_type: str, resource_id: str, sha256: str, locator: str | None):
+    """A content version for a frame file outside the version history, identified by its digest.
+
+    The ingest loop reads ``locator`` and checks it against ``sha256``; the identity is stable for the same
+    bytes, so a later shot with the same frame reuses the link instead of uploading again.
+    """
+    from lib.material.storage import ContentVersion, LocalLocator, MaterialRef
+
+    if not locator:
+        raise ValueError("unversioned frame needs a locator")
+    return ContentVersion(
+        material=MaterialRef(resource_type, resource_id),
+        version=0,
+        id=f"sha256-{sha256[:56]}",
+        digest=sha256,
+        locator=LocalLocator(locator),
+    )
+
+
 async def _frame_uri(
     *,
     backend: object,
@@ -43,6 +62,7 @@ async def _frame_uri(
     resource_id: str,
     sha256: str,
     wait_seconds: float,
+    locator: str | None = None,
 ) -> str | None:
     from lib.asset_library import links as L
     from lib.asset_library.generation_inputs import call_scope
@@ -54,14 +74,17 @@ async def _frame_uri(
         scope = await call_scope(session, backend)
         if scope is None:
             return None
+        content_version = None
         try:
             content_version = await asyncio.to_thread(
                 L._current_content_version, project_path, resource_type, resource_id
             )
         except Exception:
-            return None
-        if content_version.id is None or (content_version.digest or "") != sha256:
-            return None  # the image being sent is not the frame's current version
+            content_version = None
+        if content_version is None or content_version.id is None or (content_version.digest or "") != sha256:
+            # The frame being sent has no version record (end frames usually don't) or is not the current
+            # version: ingest exactly the staged bytes under a content-addressed identity.
+            content_version = _unversioned_content_version(resource_type, resource_id, sha256, locator)
         link = await L.selected_link(
             session, project_name=project_name, content_version_id=content_version.id, scope=scope
         )
@@ -132,6 +155,7 @@ async def frame_asset_uris(
                 resource_id=resource[1],
                 sha256=media.sha256,
                 wait_seconds=wait_seconds,
+                locator=media.staged_locator,
             )
         except Exception:
             logger.exception("storyboard frame asset lookup failed; sending the image")

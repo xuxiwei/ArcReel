@@ -13,7 +13,7 @@ from saas.adapter import frame_assets
 
 
 def _media(role: str, locator: str, sha: str = "abc") -> SimpleNamespace:
-    return SimpleNamespace(role=role, source_locator=locator, sha256=sha)
+    return SimpleNamespace(role=role, source_locator=locator, sha256=sha, staged_locator=f"staged/{locator}")
 
 
 STAGED = [
@@ -63,9 +63,12 @@ def test_a_failing_lookup_sends_the_image(monkeypatch):
 def fake_db(monkeypatch):
     import lib.db as db
 
+    async def get(*_args):
+        return None
+
     @asynccontextmanager
     async def factory():
-        yield SimpleNamespace(get=None)
+        yield SimpleNamespace(get=get)
 
     monkeypatch.setattr(db, "async_session_factory", factory)
 
@@ -94,13 +97,34 @@ def test_unbound_backend_sends_the_image(monkeypatch, fake_db):
     assert _frame_uri() is None
 
 
-def test_frame_changed_since_staging_sends_the_image(monkeypatch, fake_db):
+def test_unversioned_or_changed_frame_is_ingested_by_digest(monkeypatch, fake_db):
+    """End frames have no version history: the staged bytes are ingested under a digest identity."""
     from lib.asset_library import generation_inputs
     from lib.asset_library import links as L
 
     async def scope(_session, _backend):
         return object()
 
+    captured = {}
+
+    async def selected(_session, **kwargs):
+        captured["content_version_id"] = kwargs["content_version_id"]
+        return SimpleNamespace(id=1)
+
+    def no_version(*_a):
+        raise L.UnprocessableError("provider_asset_upload_no_image")
+
     monkeypatch.setattr(generation_inputs, "call_scope", scope)
-    monkeypatch.setattr(L, "_current_content_version", lambda *_a: SimpleNamespace(id="cv", digest="other"))
-    assert _frame_uri() is None
+    monkeypatch.setattr(L, "_current_content_version", no_version)
+    monkeypatch.setattr(L, "selected_link", selected)
+    # the wait loop then reads the link: a gone link means "send the image"
+    assert _frame_uri(locator="staged/end_frames/scene_E1S01.png") is None
+    assert captured["content_version_id"] == "sha256-abc"
+
+
+def test_unversioned_content_version_reads_the_staged_copy():
+    cv = frame_assets._unversioned_content_version("end_frames", "E1S01", "f" * 64, "staged/x.png")
+    assert cv.id == "sha256-" + "f" * 56
+    assert cv.digest == "f" * 64
+    assert cv.locator.path == "staged/x.png"
+    assert len(cv.id) <= 64
