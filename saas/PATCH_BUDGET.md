@@ -78,6 +78,7 @@
 | `lib/backends/backend_assembly/{assembler,loaded_config}.py` + `lib/video_runtime/builtin.py` | SaaS：用平台 Key 调方舟视频时报出 `platform` 凭证，素材库按绑定生效 | 已改 |
 | `lib/asset_library/generation_inputs.py` | SaaS：后台总开关关闭时不用素材库；入库失败的关联改为直接发图片，不阻塞生成 | 已改 |
 | `lib/asset_library/ingest.py` + `lib/material/formal_objects.py` | SaaS：后台入库与启动补结算按组织目录找项目（`resolve_public_project_manager`），修复入库失败「图片版本文件不存在」 | 已改 |
+| `server/services/tasks/generation_tasks.py` + `lib/generation/media_generator.py` + `lib/backends/video_backends/ark.py` + `packages/arcreel-market-core/.../video_backend_contract.py` | SaaS：分镜模式首帧 / 尾帧自动入库方舟素材库，以 `asset://` 作 first_frame / last_frame 发出（`saas/adapter/frame_assets.py`） | 已改 |
 | `frontend/src/components/canvas/lorebook/{AssetBrowseCard,CharacterDerivativeRow}.tsx` | SaaS：成员不显示「从供应商素材库选择」（浏览接口仅管理员），保留「上传到供应商素材库」 | 已改 |
 
 ## 禁止

@@ -1274,6 +1274,20 @@ async def execute_video_task(
         else None
     )
     warnings: list[dict[str, Any]] = []
+    # SaaS: realistic faces in a storyboard frame are rejected by Seedance unless the frame comes from the
+    # bound private asset library; ingest the frames and send them as asset references (saas/adapter/frame_assets.py).
+    from saas.adapter.frame_assets import frame_asset_uris
+
+    frame_uris = (
+        await frame_asset_uris(
+            backend=getattr(generator, "_video_backend", None),
+            project_name=project_name,
+            project_path=project_path,
+            staged_media=staged_media,
+        )
+        if task_id is not None
+        else {}
+    )
     try:
         await asyncio.to_thread(assert_current_artifact_input_claims_usable, project_path, formal_input_claims)
         async with local_work_files(project_path, [provider_start_image] if task_id is None else []):
@@ -1284,6 +1298,14 @@ async def execute_video_task(
                 reference_sources=staged_source_paths(project_path, staged_media),
                 start_image=provider_start_image,
                 end_image=provider_end_image,
+                **(
+                    {
+                        "start_image_asset_uri": frame_uris.get("start_image"),
+                        "end_image_asset_uri": frame_uris.get("end_image"),
+                    }
+                    if frame_uris
+                    else {}
+                ),
                 aspect_ratio=aspect_ratio,
                 duration_seconds=duration_seconds,
                 resolution=resolution,

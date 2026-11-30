@@ -412,9 +412,16 @@ class ArkVideoBackend(VideoEndpointCapabilities, ProviderJobIdPersistenceMixin):
         remote = frozenset(i for i, uri in enumerate(asset_uris, 1) if uri is not None)
         images = read_video_images(request, self._model, remote_indices=remote)
         content = []
+        frame_assets = {
+            "first_frame": getattr(request, "start_image_asset_uri", None),
+            "last_frame": getattr(request, "end_image_asset_uri", None),
+        }
+        if any(frame_assets.values()) and REFERENCE_IMAGE_ROLE not in self.provider_asset_roles:
+            raise ValueError(f"model {self._model} does not accept provider asset references")
         for role, path in (("first_frame", request.start_image), ("last_frame", request.end_image)):
             if path is not None:
-                content.append({"type": "image_url", "image_url": {"url": images[Path(path)].data_uri()}, "role": role})
+                url = frame_assets[role] or images[Path(path)].data_uri()
+                content.append({"type": "image_url", "image_url": {"url": url}, "role": role})
         for path, uri in zip(request.reference_images or [], asset_uris, strict=True):
             content.append(
                 {

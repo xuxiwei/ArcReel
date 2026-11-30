@@ -935,6 +935,34 @@ class TestArkProviderAssets:
         assert images[1]["image_url"]["url"].startswith("data:image/")
         assert content[0] == {"type": "text", "text": "@图片1 的角色走进 @图片2"}
 
+    async def test_first_frame_asset_reference_replaces_the_frame_image(self, tmp_path):
+        """SaaS 分镜模式：首帧以素材库引用发出（role 仍是 first_frame），尾帧没有引用时照常内嵌。"""
+        backend = self._backend()
+        start = tmp_path / "start.png"
+        start.write_bytes(image_bytes())
+        end = tmp_path / "end.png"
+        end.write_bytes(image_bytes())
+        create_result = MagicMock()
+        create_result.id = "cgt-frame-asset"
+        backend._client.content_generation.tasks.create = MagicMock(return_value=create_result)
+        backend._client.content_generation.tasks.get = MagicMock(side_effect=RuntimeError("stop after create"))
+
+        request = VideoGenerationRequest(
+            prompt="p",
+            output_path=tmp_path / "out.mp4",
+            start_image=start,
+            end_image=end,
+            start_image_asset_uri="asset://asset-frame-1",
+        )
+        with pytest.raises(RuntimeError, match="stop after create"):
+            await backend.generate(request)
+
+        content = backend._client.content_generation.tasks.create.call_args.kwargs["content"]
+        images = [item for item in content if item["type"] == "image_url"]
+        assert [item["role"] for item in images] == ["first_frame", "last_frame"]
+        assert images[0]["image_url"]["url"] == "asset://asset-frame-1"
+        assert images[1]["image_url"]["url"].startswith("data:image/")
+
     async def test_model_without_asset_support_refuses_asset_references(self, tmp_path):
         backend = self._backend(Seedance1VideoBackend, _SEEDANCE_1_5_PRO)
         backend._client.content_generation.tasks.create = MagicMock()

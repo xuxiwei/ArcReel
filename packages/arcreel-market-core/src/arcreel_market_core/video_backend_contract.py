@@ -345,6 +345,11 @@ class VideoGenerationRequest:
     seed: int | None = None
     billed_audio: bool | None = None
 
+    # 首帧 / 尾帧以供应商素材引用（如方舟私域素材库的 ``asset://``）发出，不发图片内容；
+    # 只有声明支持素材引用的 backend 读取，其余忽略。
+    start_image_asset_uri: str | None = None
+    end_image_asset_uri: str | None = None
+
 
 @dataclass
 class VideoGenerationResult:
