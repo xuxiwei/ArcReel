@@ -638,8 +638,10 @@ def _project_paths_of(project_path_of: Callable[[str], Path], project_name: str)
 
 def _default_project_path(project_name: str) -> Path:
     from lib.project.project_manager import get_project_manager
+    from saas.isolation.project_scope import resolve_public_project_manager
 
-    return get_project_manager().get_project_path(project_name)
+    # SaaS: start-up recovery has no org identity; find the project under projects/org/<org_id>/.
+    return resolve_public_project_manager(get_project_manager(), project_name).get_project_path(project_name)
 
 
 REF_PENDING = "pending"

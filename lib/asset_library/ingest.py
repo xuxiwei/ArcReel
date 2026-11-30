@@ -95,7 +95,11 @@ def _aware(value: datetime | None) -> datetime | None:
 
 
 def _default_project_path(project_name: str) -> Path:
-    return get_project_manager().get_project_path(project_name)
+    # SaaS: the ingest loop runs without a request's org identity, so the plain manager looks in the
+    # shared root; projects live under projects/org/<org_id>/ (saas/patches/ark-asset-library.md).
+    from saas.isolation.project_scope import resolve_public_project_manager
+
+    return resolve_public_project_manager(get_project_manager(), project_name).get_project_path(project_name)
 
 
 @dataclass(frozen=True)

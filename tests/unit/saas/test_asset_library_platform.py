@@ -115,3 +115,20 @@ def test_failed_link_still_blocks_when_self_hosted(monkeypatch):
 def test_processing_link_still_waits(monkeypatch):
     with pytest.raises(generation_inputs.ProviderAssetLinkUnavailableError):
         _choose(monkeypatch, saas_mode=True, state="processing")
+
+
+def test_ingest_finds_projects_under_the_org_root_without_identity(monkeypatch, tmp_path):
+    """The ingest loop has no request identity; it must still find projects/org/<org>/<name>."""
+    from lib.asset_library import ingest
+    from lib.project import project_manager as pm_module
+    from saas.isolation import project_scope
+
+    project = tmp_path / "projects" / "org" / "org-a" / "proj-1"
+    project.mkdir(parents=True)
+    (project / "project.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(project_scope, "is_saas", lambda: True)
+    monkeypatch.setattr(project_scope, "get_billing_identity", lambda: None)
+    monkeypatch.setattr(project_scope, "is_project_dir", lambda path: (path / "project.json").is_file())
+    monkeypatch.setattr(pm_module, "get_project_manager", lambda: pm_module.ProjectManager(tmp_path))
+    monkeypatch.setattr(ingest, "get_project_manager", lambda: pm_module.ProjectManager(tmp_path))
+    assert ingest._default_project_path("proj-1").resolve() == project.resolve()
