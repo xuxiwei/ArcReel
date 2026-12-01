@@ -96,3 +96,23 @@ async def test_domain_failure_record_matches_task_encoding(db_factory, exc):
     envelope = f"[{row['error_code']}] " + json.dumps(row["error_params"], ensure_ascii=False, sort_keys=True)
     assert len(envelope) <= FAILURE_MESSAGE_LIMIT
     assert row["error_message"] == str(exc)[:500]
+
+
+async def test_refused_credit_hold_surfaces_its_own_error(db_factory, monkeypatch):
+    """SaaS: a refused hold (no credits) reaches the caller as itself and the call is recorded failed."""
+    import lib.billing.ledger as ledger_module
+    from lib.infra.api_errors import ApiError
+
+    async def refuse(**_kwargs):
+        raise ApiError("insufficient_credits", status_code=402)
+
+    monkeypatch.setattr(ledger_module, "hold_for_api_call", refuse)
+    ledger = Ledger(session_factory=db_factory)
+    with pytest.raises(ApiError) as caught:
+        async with ledger.record(project_name="demo", call_type="text", model="m", provider="ark"):
+            pytest.fail("the call must not run without a hold")
+
+    assert caught.value.status_code == 402
+    async with db_factory() as session:
+        page = await UsageRepository(session).list_records()
+    assert page["items"][0]["status"] == "failed"

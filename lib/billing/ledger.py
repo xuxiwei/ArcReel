@@ -252,7 +252,7 @@ class Ledger:
                 meta={"provider": provider, "model": model},
             )
         except Exception as hold_exc:
-            if await self._finish_failed(call_id, hold_exc):
+            if await self._finish_failed(call_id, hold_exc, ()):
                 self._emit_recorded(project_name, call_id, CallStatus.FAILED)
             raise
         call = LedgerCall(call_id, call_type=call_type)
