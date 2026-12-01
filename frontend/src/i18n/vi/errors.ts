@@ -111,4 +111,5 @@ export default {
   'event_stream_ended': 'Luồng sự kiện đã kết thúc',
   'scroll_target_not_found': 'Không tìm thấy nội dung để định vị: {{id}}',
   'text_wait_timeout': 'Hệ thống đã ngừng chờ, nhưng nhà cung cấp vẫn có thể hoàn tất yêu cầu và tính phí. Hãy kiểm tra kết quả trước khi thử lại',
+  'insufficient_credits': 'Không đủ điểm. Vui lòng nạp thêm rồi thử lại',
 } satisfies Record<keyof typeof enErrors, string>;

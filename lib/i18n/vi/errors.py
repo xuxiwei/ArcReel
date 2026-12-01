@@ -875,4 +875,5 @@ MESSAGES = {
     "provider_input_image_rejected": "Nhà cung cấp không duyệt ảnh đầu vào của yêu cầu này ({error_code}). Bạn có thể tải các ảnh tư liệu liên quan lên thư viện tư liệu của nhà cung cấp rồi tạo lại khi tư liệu đã sẵn sàng",
     "provider_input_image_rejected_at": "Nhà cung cấp không duyệt ảnh {index} ({name}) ({error_code}). Bạn có thể tải ảnh này lên thư viện tư liệu của nhà cung cấp từ thẻ tư liệu rồi tạo lại khi tư liệu đã sẵn sàng",
     "provider_input_asset_rejected_at": "Nhà cung cấp từ chối ảnh {index} ({name}) được gửi dưới dạng tư liệu trong thư viện ({error_code}). Kiểm tra tư liệu trong bảng điều khiển của nhà cung cấp, hoặc gỡ liên kết và dùng ảnh khác",
+    "insufficient_credits": "Không đủ điểm. Vui lòng nạp thêm rồi thử lại",
 }
