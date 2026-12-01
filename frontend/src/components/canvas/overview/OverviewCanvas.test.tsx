@@ -11,6 +11,7 @@ import { LeaveGuardProvider } from "@/components/shared/edit-unit/LeaveGuard";
 import { useAppStore } from "@/stores/app-store";
 import { useAssistantStore } from "@/stores/assistant-store";
 import { useCostStore } from "@/stores/cost-store";
+import { useCreditsBalanceStore } from "@/stores/credits-balance-store";
 import { useOverviewGenerateStore } from "@/stores/overview-generate-store";
 import { useProjectsStore } from "@/stores/projects-store";
 import type { CostEstimateResponse, ProjectData } from "@/types";
@@ -88,6 +89,7 @@ describe("OverviewCanvas", () => {
     useProjectsStore.setState(useProjectsStore.getInitialState(), true);
     useCostStore.setState(useCostStore.getInitialState(), true);
     useOverviewGenerateStore.setState(useOverviewGenerateStore.getInitialState(), true);
+    useCreditsBalanceStore.setState(useCreditsBalanceStore.getInitialState(), true);
     vi.restoreAllMocks();
     vi.spyOn(API, "getProject").mockResolvedValue({ project: makeProjectData(), scripts: {} });
   });
@@ -400,6 +402,44 @@ describe("OverviewCanvas", () => {
 
     act(() => useProjectsStore.getState().setCurrentProject("demo", makeProjectData()));
     expect(screen.queryByText(/页面数据刷新失败/)).not.toBeInTheDocument();
+  });
+
+  it("keeps a dialog up when generating is refused for lack of credits, and keeps the source", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(API, "generateOverview").mockRejectedValue(
+      new ApiRequestError("积分不足，请充值后再试", { code: "insufficient_credits" }, 402),
+    );
+    renderOverview({
+      projectData: makeProjectData({ ...EMPTY_PROJECT, whole_source_files: [{ source_file: "source/novel.txt" }] }),
+    });
+
+    await user.click(screen.getByRole("button", { name: "从原文生成" }));
+
+    const dialog = await screen.findByRole("alertdialog", { name: "积分不足" });
+    expect(within(dialog).getByText(/已上传的小说不用再传/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "知道了" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(screen.getByRole("alert")).toHaveTextContent("积分不足");
+  });
+
+  it("says the source is waiting for the story setting after a reload", () => {
+    renderOverview({
+      projectData: makeProjectData({ ...EMPTY_PROJECT, whole_source_files: [{ source_file: "source/novel.txt" }] }),
+    });
+
+    expect(screen.getByText(/原文已上传，故事设定还没生成/)).toBeInTheDocument();
+  });
+
+  it("does not offer the upload when the account has no credits", () => {
+    useCreditsBalanceStore.setState({ enabled: true, balance: "0", refresh: vi.fn(async () => {}) });
+    renderOverview({ projectData: makeProjectData(EMPTY_PROJECT) });
+
+    fireEvent.drop(screen.getByRole("button", { name: /拖入原文/ }), {
+      dataTransfer: { files: [new File(["x"], "novel.txt", { type: "text/plain" })] },
+    });
+
+    expect(screen.getByRole("alertdialog", { name: "积分不足" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "上传原文" })).not.toBeInTheDocument();
   });
 
   it("shows the read-only story setting as text without edit or generate entries", () => {

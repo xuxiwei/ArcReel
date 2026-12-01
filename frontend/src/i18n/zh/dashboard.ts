@@ -4045,4 +4045,9 @@ export default {
   "object_storage_cleanup_reason_invalid_config": "连接配置无效",
   "object_storage_cleanup_reason_unavailable": "文件属于先前的桶或 Endpoint",
   "object_storage_cleanup_reason_provider": "对象存储服务出错",
+  "credits_required_title": "积分不足",
+  "credits_required_upload": "当前积分为 0。上传小说后，生成故事设定和后续内容都要消耗积分，请先充值再上传。",
+  "credits_required_generate": "积分不足，故事设定没有生成。充值后点「从原文生成」重新开始，已上传的小说不用再传。",
+  "credits_required_ok": "知道了",
+  "overview_source_ready_hint": "原文已上传，故事设定还没生成。点右上角「从原文生成」开始。",
 } satisfies Record<keyof typeof enDashboard, string>;

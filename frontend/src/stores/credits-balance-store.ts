@@ -82,3 +82,15 @@ export const useCreditsBalanceStore = create<CreditsBalanceState>((set) => ({
   reset: () =>
     set({ enabled: false, balance: null, held: null, balanceCny: null, heldCny: null, loading: false, error: null }),
 }));
+
+/**
+ * SaaS: true once the wallet is known to hold no credits. Unknown (loading, self-hosted, error) is false,
+ * so nothing is blocked on a guess; the server still refuses a hold it cannot cover.
+ */
+export function useCreditsExhausted(): boolean {
+  return useCreditsBalanceStore((s) => {
+    if (!s.enabled || s.balance === null) return false;
+    const balance = Number(s.balance);
+    return Number.isFinite(balance) && balance <= 0;
+  });
+}

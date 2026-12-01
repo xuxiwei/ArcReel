@@ -1,13 +1,14 @@
 import { create } from "zustand";
 
 import { API } from "@/api";
+import { ApiRequestError } from "@/api/errors";
 import { errMsg } from "@/utils/async";
 import { outputTruncationOfError, type OutputTruncation } from "@/utils/output-truncation";
 
 import { useProjectsStore } from "./projects-store";
 
 export type StoryGenerateError =
-  | { kind: "generate"; message: string; truncation: OutputTruncation | null }
+  | { kind: "generate"; message: string; truncation: OutputTruncation | null; insufficientCredits?: boolean }
   | { kind: "refresh" };
 
 interface OverviewGenerateState {
@@ -34,7 +35,13 @@ export const useOverviewGenerateStore = create<OverviewGenerateState>((set, get)
       const refreshed = await useProjectsStore.getState().refreshProject(projectName);
       if (refreshed === "failed") error = { kind: "refresh" };
     } catch (err) {
-      error = { kind: "generate", message: errMsg(err), truncation: outputTruncationOfError(err) };
+      error = {
+        kind: "generate",
+        message: errMsg(err),
+        truncation: outputTruncationOfError(err),
+        // SaaS: the credit hold was refused (402) — the UI keeps a dialog up instead of a passing line.
+        insufficientCredits: err instanceof ApiRequestError && err.status === 402,
+      };
     }
     set((s) => ({
       generating: without(s.generating, projectName),

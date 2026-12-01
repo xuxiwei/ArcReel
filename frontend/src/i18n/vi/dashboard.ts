@@ -4050,4 +4050,9 @@ export default {
   "object_storage_cleanup_reason_invalid_config": "Cấu hình kết nối không hợp lệ",
   "object_storage_cleanup_reason_unavailable": "Tệp thuộc bucket hoặc endpoint trước đó",
   "object_storage_cleanup_reason_provider": "Lỗi dịch vụ lưu trữ đối tượng",
+  "credits_required_title": "Không đủ điểm",
+  "credits_required_upload": "Số dư của bạn là 0. Sau khi tải lên, việc tạo thiết lập câu chuyện và các bước sau đều tốn điểm, vui lòng nạp thêm trước khi tải lên.",
+  "credits_required_generate": "Không đủ điểm nên chưa tạo được thiết lập câu chuyện. Nạp thêm rồi bấm «Tạo từ nguyên văn» để bắt đầu lại; bản gốc đã tải lên vẫn được giữ.",
+  "credits_required_ok": "Đã hiểu",
+  "overview_source_ready_hint": "Đã tải bản gốc lên nhưng chưa tạo thiết lập câu chuyện. Bấm «Tạo từ nguyên văn» ở góc trên bên phải để bắt đầu.",
 } satisfies Record<keyof typeof enDashboard, string>;

@@ -4173,4 +4173,9 @@ export default {
   "object_storage_cleanup_reason_invalid_config": "Неверная конфигурация подключения",
   "object_storage_cleanup_reason_unavailable": "Файлы относятся к прежнему бакету или эндпоинту",
   "object_storage_cleanup_reason_provider": "Ошибка сервиса объектного хранилища",
+  "credits_required_title": "Недостаточно кредитов",
+  "credits_required_upload": "Ваш баланс равен 0. После загрузки создание описания истории и всего остального расходует кредиты, поэтому пополните баланс перед загрузкой.",
+  "credits_required_generate": "Недостаточно кредитов, описание истории не создано. Пополните баланс и нажмите «Сгенерировать из исходного текста» ещё раз; загруженный текст сохранён.",
+  "credits_required_ok": "Понятно",
+  "overview_source_ready_hint": "Исходный текст загружен, но описание истории ещё не создано. Нажмите «Сгенерировать из исходного текста» справа вверху.",
 } satisfies Record<keyof typeof enDashboard, string> & Record<string, string>;

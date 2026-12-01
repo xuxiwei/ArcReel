@@ -15,7 +15,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { CreditsRequiredDialog } from "@/components/shared/CreditsRequiredDialog";
 import { useAppStore } from "@/stores/app-store";
+import { useCreditsBalanceStore, useCreditsExhausted } from "@/stores/credits-balance-store";
 import { useProjectsStore } from "@/stores/projects-store";
 import { refreshAfterWrite } from "@/components/canvas/shared/refreshAfterWrite";
 import { errMsg } from "@/utils/async";
@@ -71,7 +73,7 @@ function toNewRows(files: File[], sourceKind: SourceKind = "novel"): { rows: Row
   return { rows, skipped };
 }
 
-export function SourceUploadDialog({
+function SourceUploadDialogBody({
   projectName,
   initialMode = "whole_source",
   initialFiles,
@@ -474,4 +476,18 @@ export function SourceUploadDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+/** SaaS: with no credits left, explain that first instead of taking a novel that cannot be processed. */
+export function SourceUploadDialog(props: SourceUploadDialogProps) {
+  const { t } = useTranslation("dashboard");
+  const exhausted = useCreditsExhausted();
+  useEffect(() => {
+    // A top-up since the header last loaded the wallet must not keep the upload blocked.
+    if (useCreditsBalanceStore.getState().enabled) void useCreditsBalanceStore.getState().refresh();
+  }, []);
+  if (exhausted) {
+    return <CreditsRequiredDialog description={t("credits_required_upload")} onClose={props.onClose} />;
+  }
+  return <SourceUploadDialogBody {...props} />;
 }

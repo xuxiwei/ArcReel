@@ -3,6 +3,7 @@ import { RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { API } from "@/api";
+import { CreditsRequiredDialog } from "@/components/shared/CreditsRequiredDialog";
 import { OutputTruncationHint } from "@/components/shared/OutputTruncationHint";
 import { UnsavedChangesBar } from "@/components/shared/edit-unit/UnsavedChangesBar";
 import { useEditUnit } from "@/components/shared/edit-unit/useEditUnit";
@@ -66,6 +67,10 @@ export function StorySetting({
   const headingId = useId();
   const fieldId = useId();
   const [confirming, setConfirming] = useState(false);
+  const insufficientCredits = generateError?.kind === "generate" && generateError.insufficientCredits === true;
+  // The dialog stays until closed; a later failed attempt (a new error object) opens it again.
+  const [dismissedError, setDismissedError] = useState<StoryGenerateError | null>(null);
+  const creditsDialogOpen = insufficientCredits && dismissedError !== generateError;
 
   const source = useMemo(() => fieldsOf(overview), [overview]);
   const save = useCallback(
@@ -218,9 +223,21 @@ export function StorySetting({
         </div>
       ) : null}
 
+      {!hasContent && !generateError && !generating && !readOnly && canGenerate ? (
+        <p role="status" className="max-w-[40em] text-sm text-primary">
+          {t("overview_source_ready_hint")}
+        </p>
+      ) : null}
+
       {body}
 
       {readOnly ? null : <UnsavedChangesBar unit={unit} className="max-w-[40em]" />}
+
+      <CreditsRequiredDialog
+        open={creditsDialogOpen}
+        description={t("credits_required_generate")}
+        onClose={() => setDismissedError(generateError)}
+      />
 
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>

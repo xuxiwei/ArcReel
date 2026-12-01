@@ -4045,4 +4045,9 @@ export default {
   "object_storage_cleanup_reason_invalid_config": "Invalid connection configuration",
   "object_storage_cleanup_reason_unavailable": "Files belong to a previous bucket or endpoint",
   "object_storage_cleanup_reason_provider": "Object storage service error",
+  "credits_required_title": "Not enough credits",
+  "credits_required_upload": "Your balance is 0. After uploading, generating the story setting and everything after it uses credits, so top up before uploading.",
+  "credits_required_generate": "Not enough credits, so the story setting was not generated. Top up, then click \"Generate from source\" to start again; the uploaded source stays.",
+  "credits_required_ok": "Got it",
+  "overview_source_ready_hint": "The source is uploaded but the story setting has not been generated yet. Click \"Generate from source\" at the top right to start.",
 };
